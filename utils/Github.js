@@ -52,6 +52,7 @@ export async function GetCommits(repositoryAuthor, repositoryName, branch, since
                 ref(qualifiedName:$branch) {
                 target {
                 ... on Commit {
+                    oid
                     branchCommitCount: history(first: 0) {
                         totalCount
                     },
@@ -80,6 +81,7 @@ export async function GetCommits(repositoryAuthor, repositoryName, branch, since
     });
 
     return {
+        latestSHA: data.repository.ref.target.oid,
         branchCommitCount: data.repository.ref.target.branchCommitCount.totalCount,
         commits: data.repository.ref.target.history.nodes
     };
