@@ -25,9 +25,13 @@ produces `0.15.1-nightly.4491`. Checks that skip the game release also skip
 NuGet. If packaging fails, the game release remains available. Re-run the
 failed jobs in the original run to retry.
 
-Before enabling this workflow, merge the Core migration and the packaging
-scripts into YARG's `dev` branch. Configure a [NuGet Trusted Publishing policy](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)
-for `YARC-Official/YARG-BleedingEdge`, workflow `nightly-builder.yml` and
-environment `nuget`. Restrict that GitHub environment to `main` and set its
-`NUGET_USER` secret to the NuGet username. Stable releases use a separate
-policy and workflow in YARG.
+Before enabling this workflow, merge the Core migration and packaging
+scripts into YARG's `dev` branch. Give the [NuGet publishing setup guide](https://github.com/YARC-Official/YARG/blob/dev/docs/nuget-publishing.md)
+to the NuGet maintainer and GitHub repository administrator. It covers
+both the stable and nightly policies.
+
+For nightly builds, the NuGet policy must trust `YARC-Official/YARG-BleedingEdge`,
+workflow `nightly-builder.yml`, environment `nuget`. In this repository's
+**Settings → Environments**, restrict `nuget` to the `main` branch and add
+`NUGET_USER` as an environment secret with the policy creator's NuGet
+profile username. No long-lived API key is needed.
