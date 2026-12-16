@@ -25,6 +25,7 @@ jobs:
     secrets: inherit
     with: 
       versionName: ${{ needs.check.outputs.tagName }}
+      gameRepositoryBranch: ${{ needs.check.outputs.latestSHA }}
       buildType: 'nightly'
 
   mac-builder:
@@ -36,6 +37,7 @@ jobs:
     secrets: inherit
     with: 
       versionName: ${{ needs.check.outputs.tagName }}
+      gameRepositoryBranch: ${{ needs.check.outputs.latestSHA }}
       buildType: 'nightly'
 
   windows-builder:
@@ -47,6 +49,7 @@ jobs:
     secrets: inherit
     with: 
       versionName: ${{ needs.check.outputs.tagName }}
+      gameRepositoryBranch: ${{ needs.check.outputs.latestSHA }}
       buildType: 'nightly'
 
   publish:
@@ -69,3 +72,61 @@ jobs:
           file: builds/*
           file_glob: true
           body: ${{ needs.check.outputs.messageBody }}
+
+  pack-core:
+    needs: [check, publish]
+    if: github.repository == 'YARC-Official/YARG-BleedingEdge' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: YARC-Official/YARG
+          ref: ${{ needs.check.outputs.latestSHA }}
+          persist-credentials: false
+          sparse-checkout: |
+            YARG.Core
+            Assets/Plugins/STB2CSharp
+            scripts
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Test Core
+        run: dotnet test YARG.Core/YARG.Core.sln -c Release
+      - name: Pack and test the nightly package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NIGHTLY_TAG: ${{ needs.check.outputs.tagName }}
+        run: |
+          stable=$(gh api repos/YARC-Official/YARG/releases/latest --jq .tag_name)
+          version=$(bash scripts/core-package-version.sh "$stable" "$NIGHTLY_TAG")
+          bash scripts/pack-core.sh "$version"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-nuget
+          path: YARG.Core/.artifacts/packages/*.nupkg
+          include-hidden-files: true
+          if-no-files-found: error
+
+  publish-core:
+    needs: pack-core
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-nuget
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Publish the tested nightly package
+        env:
+          API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push ./*.nupkg --api-key "$API_KEY" --source https://api.nuget.org/v3/index.json
