@@ -42,12 +42,11 @@ export async function GetLatestRelease(repositoryAuthor, repositoryName) {
  * @param {string} repositoryAuthor
  * @param {string} repositoryName
  * @param {string} branch
- * @param {string} since
  * @returns
  */
-export async function GetCommits(repositoryAuthor, repositoryName, branch, since) {
+export async function GetCommits(repositoryAuthor, repositoryName, branch) {
     const data = await GithubGraphQL(`
-        query GetCommits($owner: String!, $repo: String!, $branch: String!, $since: GitTimestamp!) {
+        query GetCommits($owner: String!, $repo: String!, $branch: String!) {
             repository(owner: $owner, name: $repo) {
                 ref(qualifiedName:$branch) {
                 target {
@@ -55,7 +54,7 @@ export async function GetCommits(repositoryAuthor, repositoryName, branch, since
                     branchCommitCount: history(first: 0) {
                         totalCount
                     },
-                    history(first: 100, since:$since) {
+                    history(first: 100) {
                         nodes {
                             oid,
                             author {
@@ -75,8 +74,7 @@ export async function GetCommits(repositoryAuthor, repositoryName, branch, since
     `, {
         owner: repositoryAuthor,
         repo: repositoryName,
-        branch,
-        since
+        branch
     });
 
     return {
