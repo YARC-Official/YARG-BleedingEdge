@@ -26,6 +26,7 @@ jobs:
     with: 
       versionName: ${{ needs.check.outputs.tagName }}
       buildType: 'nightly'
+      gameRepositoryBranch: ${{ needs.check.outputs.latestSHA }}
 
   mac-builder:
     needs: [check]
@@ -37,6 +38,7 @@ jobs:
     with: 
       versionName: ${{ needs.check.outputs.tagName }}
       buildType: 'nightly'
+      gameRepositoryBranch: ${{ needs.check.outputs.latestSHA }}
 
   windows-builder:
     needs: [check]
@@ -48,6 +50,7 @@ jobs:
     with: 
       versionName: ${{ needs.check.outputs.tagName }}
       buildType: 'nightly'
+      gameRepositoryBranch: ${{ needs.check.outputs.latestSHA }}
 
   publish:
     needs: [check, linux-builder, mac-builder, windows-builder]

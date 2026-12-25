@@ -3,9 +3,11 @@ import { BLEEDINGEDGE_REPOSITORYAUTHOR, BLEEDINGEDGE_REPOSITORYNAME, YARG_DEVBRA
 import * as core from '@actions/core';
 
 const latestRelease = await GetLatestRelease(BLEEDINGEDGE_REPOSITORYAUTHOR, BLEEDINGEDGE_REPOSITORYNAME);
-const devCommits = await GetCommits(YARG_ORGANIZATIONNAME, YARG_GAMEREPOSITORY, YARG_DEVBRANCH, latestRelease.published_at);
+const devCommits = await GetCommits(YARG_ORGANIZATIONNAME, YARG_GAMEREPOSITORY, YARG_DEVBRANCH);
 const latestDevCommit = devCommits.commits[0];
-const nightlyVersionName = `b${devCommits?.branchCommitCount}`;
+const nightlyVersionName = `b${devCommits.branchCommitCount}`;
+const latestReleaseCommitCount = Number(latestRelease.tag_name.slice(1));
+const newCommits = devCommits.commits.slice(0, devCommits.branchCommitCount - latestReleaseCommitCount);
 
 function checkReleasePlatformBuild(release, platform = process.env.PLATFORM) {
     const assetName = `YARG_${nightlyVersionName}-${platform}`;
@@ -39,7 +41,7 @@ function formatMessages(devCommits) {
 };
 
 const messageBody =
-`Built using the commit https://github.com/${YARG_ORGANIZATIONNAME}/${YARG_GAMEREPOSITORY}/commit/${latestDevCommit?.oid}
+`Built using the commit https://github.com/${YARG_ORGANIZATIONNAME}/${YARG_GAMEREPOSITORY}/commit/${latestDevCommit.oid}
 
 
 ### ⚠️ This build is an extremely early beta, so bugs are expected. ⚠️
@@ -50,9 +52,9 @@ Downloads are below.
 
 ## 📋 Commits
 
-${formatMessages(devCommits.commits)}
+${formatMessages(newCommits)}
 `;
 
-core.setOutput("messageBody", devCommits.commits.length > 0 ? messageBody : latestRelease.body);
-core.setOutput("latestSHA", latestDevCommit?.oid);
+core.setOutput("messageBody", nightlyVersionName !== latestRelease.tag_name ? messageBody : latestRelease.body);
+core.setOutput("latestSHA", latestDevCommit.oid);
 core.setOutput("tagName", nightlyVersionName);
